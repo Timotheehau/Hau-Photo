@@ -1,0 +1,18 @@
+#!/bin/sh
+# Garde-fou local avant chaque commit. Activation : git config core.hooksPath .githooks
+set -e
+
+# 1. Refuser tout fichier de secrets, même forcé avec "git add -f".
+forbidden=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)\.env($|\.)|\.(pem|key|p12|pfx)$|id_(rsa|ed25519)' | grep -v '\.env\.example$' || true)
+if [ -n "$forbidden" ]; then
+  echo "✋ Commit bloqué : fichier(s) sensible(s) :"
+  echo "$forbidden"
+  exit 1
+fi
+
+# 2. Scanner le contenu ajouté avec gitleaks s'il est installé (brew install gitleaks).
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+else
+  echo "ℹ️  gitleaks absent : installez-le (brew install gitleaks) pour scanner les secrets avant commit."
+fi

@@ -1,0 +1,20 @@
+# Surcharge pour tester en local avec un S3 compatible (RustFS) à la place du S3 de l'hébergeur.
+services:
+  s3:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY}
+    ports:
+      - "9000:9000"
+    volumes:
+      - s3_data:/data
+    networks: [front]
+
+  api:
+    depends_on:
+      s3:
+        condition: service_started
+
+volumes:
+  s3_data:

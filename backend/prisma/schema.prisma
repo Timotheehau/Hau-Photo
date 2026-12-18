@@ -1,0 +1,123 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// ADMIN : tout (galeries, photos, messagerie, utilisateurs)
+/// EDITOR : gestion des galeries et des images, sans suppression ni accès aux messages
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum GalleryVisibility {
+  PUBLIC  // galerie de présentation (portfolio)
+  PRIVATE // galerie client protégée par mot de passe
+}
+
+enum ConversationStatus {
+  OPEN
+  CLOSED
+}
+
+enum MessageAuthor {
+  PROSPECT
+  STAFF
+}
+
+model User {
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique
+  passwordHash  String
+  role          Role           @default(EDITOR)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Gallery {
+  id           String            @id @default(uuid()) @db.Uuid
+  slug         String            @unique
+  title        String
+  description  String?
+  visibility   GalleryVisibility
+  /// Galerie "nu" : avertissement + confirmation de majorité obligatoires
+  isSensitive  Boolean           @default(false)
+  /// Hash argon2 du mot de passe (galeries privées uniquement)
+  passwordHash String?
+  clientName   String?
+  clientEmail  String?
+  /// Au-delà de cette date la galerie n'est plus accessible, puis elle est purgée (RGPD)
+  expiresAt    DateTime?
+  sortOrder    Int               @default(0)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  photos       Photo[]
+
+  @@index([visibility, sortOrder])
+}
+
+model Photo {
+  id          String   @id @default(uuid()) @db.Uuid
+  galleryId   String   @db.Uuid
+  gallery     Gallery  @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  /// Clés S3 : fichier original (téléchargement client), version web, miniature
+  originalKey String
+  displayKey  String
+  thumbKey    String
+  filename    String
+  mimeType    String
+  width       Int
+  height      Int
+  sizeBytes   Int
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([galleryId, sortOrder])
+}
+
+model Conversation {
+  id              String             @id @default(uuid()) @db.Uuid
+  /// SHA-256 du jeton d'accès remis au prospect (le jeton clair n'est jamais stocké)
+  accessTokenHash String             @unique
+  name            String
+  email           String
+  subject         String
+  /// Horodatage du consentement RGPD donné dans le formulaire
+  consentAt       DateTime
+  status          ConversationStatus @default(OPEN)
+  lastActivityAt  DateTime           @default(now())
+  createdAt       DateTime           @default(now())
+  messages        Message[]
+
+  @@index([lastActivityAt])
+}
+
+model Message {
+  id             String        @id @default(uuid()) @db.Uuid
+  conversationId String        @db.Uuid
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author         MessageAuthor
+  body           String
+  readAt         DateTime?
+  createdAt      DateTime      @default(now())
+
+  @@index([conversationId, createdAt])
+}

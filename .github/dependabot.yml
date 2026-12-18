@@ -1,0 +1,41 @@
+# Mises à jour de sécurité et de version automatiques (une PR par groupe, chaque semaine).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /backend
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      nestjs: { patterns: ["@nestjs/*"] }
+      prisma: { patterns: ["prisma", "@prisma/*"] }
+      aws: { patterns: ["@aws-sdk/*"] }
+    ignore:
+      # Montées de version majeures à faire à la main (ESM / breaking changes)
+      - dependency-name: "@nestjs/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "prisma"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/client"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "archiver"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      react: { patterns: ["react", "react-dom", "@types/react*"] }
+      vite: { patterns: ["vite", "@vitejs/*"] }
+
+  - package-ecosystem: docker
+    directories: ["/backend", "/frontend"]
+    schedule: { interval: weekly, day: monday }
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule: { interval: weekly, day: monday }
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday }

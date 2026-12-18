@@ -1,0 +1,7 @@
+# Règles par défaut de gitleaks + exceptions pour les valeurs d'exemple documentées.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valeurs factices de .env.example et du README"
+paths = ['''\.env\.example$''']
