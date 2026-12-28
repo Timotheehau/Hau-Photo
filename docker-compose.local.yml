@@ -16,5 +16,12 @@ services:
       s3:
         condition: service_started
 
+  # Fausse boîte mail : intercepte tous les e-mails envoyés en local. Interface : http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "8025:8025"
+    networks: [front]
+
 volumes:
   s3_data:

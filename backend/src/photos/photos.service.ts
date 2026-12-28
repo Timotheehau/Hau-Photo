@@ -48,18 +48,25 @@ export class PhotosService {
 
     const id = randomUUID();
     const base = `galleries/${gallery.id}/${id}`;
-    const [display, thumb] = await Promise.all([
-      sharp(file.buffer)
-        .rotate()
-        .resize({ width: 2560, height: 2560, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 85 })
-        .toBuffer({ resolveWithObject: true }),
-      sharp(file.buffer)
-        .rotate()
-        .resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: 75 })
-        .toBuffer(),
-    ]);
+    let display: { data: Buffer; info: { width: number; height: number } };
+    let thumb: Buffer;
+    try {
+      [display, thumb] = await Promise.all([
+        sharp(file.buffer)
+          .rotate()
+          .resize({ width: 2560, height: 2560, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 85 })
+          .toBuffer({ resolveWithObject: true }),
+        sharp(file.buffer)
+          .rotate()
+          .resize({ width: 640, height: 640, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: 75 })
+          .toBuffer(),
+      ]);
+    } catch {
+      // En-tête valide mais contenu illisible (fichier tronqué ou corrompu).
+      throw new BadRequestException(`« ${file.originalname} » est endommagé ou incomplet : réexportez-le puis réessayez`);
+    }
 
     const keys = {
       originalKey: `${base}/original.${format.ext}`,

@@ -14,6 +14,7 @@ import { once } from 'node:events';
 import { config } from '../config';
 import { hashPassword, verifyPassword } from '../common/password';
 import type { GalleryTokenPayload } from '../common/types';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { CreateGalleryDto, UpdateGalleryDto } from './dto/gallery.dto';
@@ -28,6 +29,7 @@ export class GalleriesService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly jwt: JwtService,
+    private readonly mail: MailService,
   ) {}
 
   // ---------------------------------------------------------------- Public (portfolio)
@@ -94,8 +96,38 @@ export class GalleriesService {
     return { token, expiresIn: galleryTtlSeconds };
   }
 
+  /**
+   * Trace l'ouverture et prévient le photographe la PREMIÈRE fois seulement.
+   * La mise à jour conditionnelle (firstOpenedAt null) garantit un seul e-mail,
+   * même si le client ouvre la galerie sur deux appareils en même temps.
+   */
+  private async recordOpening(galleryId: string) {
+    const now = new Date();
+    const first = await this.prisma.gallery.updateMany({
+      where: { id: galleryId, firstOpenedAt: null },
+      data: { firstOpenedAt: now, lastOpenedAt: now },
+    });
+    if (first.count === 0) {
+      await this.prisma.gallery.update({ where: { id: galleryId }, data: { lastOpenedAt: now } });
+      return;
+    }
+    const gallery = await this.prisma.gallery.findUnique({
+      where: { id: galleryId },
+      include: { _count: { select: { photos: true } } },
+    });
+    if (!gallery) return;
+    const who = gallery.clientName || 'Votre client';
+    await this.mail.notifyAdmin(
+      `${who} a ouvert sa galerie « ${gallery.title} »`,
+      `${who} vient d'ouvrir pour la première fois sa galerie « ${gallery.title} » ` +
+        `(${gallery._count.photos} photos), le ${now.toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}.\n\n` +
+        `${config().publicUrl}/admin/galleries/${gallery.id}`,
+    );
+  }
+
   async getForClient(access: GalleryTokenPayload) {
     const gallery = await this.findActivePrivate(access.gid);
+    await this.recordOpening(gallery.id);
     return {
       slug: gallery.slug,
       title: gallery.title,
@@ -197,13 +229,14 @@ export class GalleriesService {
   }
 
   async create(dto: CreateGalleryDto) {
-    if (dto.visibility === GalleryVisibility.PRIVATE && !dto.password) {
-      throw new BadRequestException('Une galerie privée doit avoir un mot de passe');
+    if (dto.visibility === GalleryVisibility.PRIVATE && !dto.clientEmail) {
+      throw new BadRequestException("Une galerie client doit avoir l'e-mail du client");
     }
-    const { password, expiresAt, ...data } = dto;
+    const { password, expiresAt, removePassword: _ignored, ...data } = dto;
     const gallery = await this.prisma.gallery.create({
       data: {
         ...data,
+        clientEmail: data.clientEmail?.trim().toLowerCase(),
         expiresAt: expiresAt ? new Date(expiresAt) : null,
         passwordHash: password ? await hashPassword(password) : null,
       },
@@ -219,18 +252,20 @@ export class GalleriesService {
     if (!current) throw new NotFoundException();
 
     const visibility = dto.visibility ?? current.visibility;
-    if (visibility === GalleryVisibility.PRIVATE && !dto.password && !current.passwordHash) {
-      throw new BadRequestException('Une galerie privée doit avoir un mot de passe');
+    if (visibility === GalleryVisibility.PRIVATE && !(dto.clientEmail ?? current.clientEmail)) {
+      throw new BadRequestException("Une galerie client doit avoir l'e-mail du client");
     }
     if (current.visibility === GalleryVisibility.PRIVATE && visibility === GalleryVisibility.PUBLIC) {
       await this.assertPortfolioCapacity(current._count.photos);
     }
 
-    const { password, expiresAt, ...data } = dto;
+    const { password, expiresAt, removePassword, ...data } = dto;
     await this.prisma.gallery.update({
       where: { id },
       data: {
         ...data,
+        ...(data.clientEmail && { clientEmail: data.clientEmail.trim().toLowerCase() }),
+        ...(removePassword && { passwordHash: null }),
         ...(expiresAt !== undefined && { expiresAt: expiresAt ? new Date(expiresAt) : null }),
         ...(password && { passwordHash: await hashPassword(password) }),
         // Une galerie publique ne garde ni mot de passe ni données client.

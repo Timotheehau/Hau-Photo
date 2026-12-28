@@ -1,6 +1,8 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, type MessageDto } from '../../api';
+import { submitOnEnter } from '../../chatKeys';
 import Thread from '../../components/Thread';
+import { UNREAD_REFRESH_EVENT } from './AdminLayout';
 
 interface ConversationSummary {
   id: string;
@@ -22,7 +24,10 @@ export default function Inbox() {
   const [current, setCurrent] = useState<ConversationDetail | null>(null);
   const [reply, setReply] = useState('');
 
-  const loadList = useCallback(() => api<ConversationSummary[]>('/admin/conversations', { auth: true }).then(setList), []);
+  const loadList = useCallback(async () => {
+    setList(await api<ConversationSummary[]>('/admin/conversations', { auth: true }));
+    window.dispatchEvent(new Event(UNREAD_REFRESH_EVENT));
+  }, []);
   const open = useCallback(
     async (id: string) => {
       setCurrent(await api<ConversationDetail>(`/admin/conversations/${id}`, { auth: true }));
@@ -65,14 +70,21 @@ export default function Inbox() {
         <ul>
           {list.map((c) => (
             <li key={c.id} className={current?.id === c.id ? 'active' : ''}>
-              <button onClick={() => open(c.id)}>
-                <strong>{c.subject}</strong>
-                {c.unread > 0 && <span className="badge">{c.unread}</span>}
-                <br />
-                <span className="muted">
-                  {c.name} · {new Date(c.lastActivityAt).toLocaleDateString('fr-FR')}
-                  {c.status === 'CLOSED' && ' · close'}
+              <button onClick={() => open(c.id)} className="conv-item">
+                <span className="avatar" aria-hidden="true">
+                  {c.name.trim().charAt(0).toUpperCase() || '?'}
                 </span>
+                <span className="conv-text">
+                  <span className="conv-top">
+                    <strong>{c.name}</strong>
+                    <time className="muted">{new Date(c.lastActivityAt).toLocaleDateString('fr-FR')}</time>
+                  </span>
+                  <span className="conv-subject">
+                    {c.subject}
+                    {c.status === 'CLOSED' && <span className="muted"> · close</span>}
+                  </span>
+                </span>
+                {c.unread > 0 && <span className="badge badge-alert">{c.unread}</span>}
               </button>
             </li>
           ))}
@@ -96,9 +108,10 @@ export default function Inbox() {
                 </button>
               </div>
             </div>
-            <Thread messages={current.messages} me="STAFF" />
+            <Thread messages={current.messages} me="STAFF" names={{ PROSPECT: current.name, STAFF: 'Vous' }} />
             <form onSubmit={send} className="form">
-              <textarea value={reply} onChange={(e) => setReply(e.target.value)} required rows={4} maxLength={5000} placeholder="Votre réponse…" />
+              <textarea value={reply} onChange={(e) => setReply(e.target.value)} required rows={4} maxLength={5000} placeholder="Votre réponse… (Entrée pour envoyer, Maj + Entrée pour aller à la ligne)"
+            onKeyDown={submitOnEnter} />
               <button className="primary">Répondre</button>
             </form>
           </>

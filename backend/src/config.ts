@@ -39,6 +39,12 @@ function loadConfig() {
       accessTtlSeconds: 15 * 60,
       refreshTtlDays: 30,
       galleryTtlSeconds: 2 * 60 * 60,
+      /** Session client après clic sur un lien e-mail */
+      clientSessionDays: int('CLIENT_SESSION_DAYS', 7),
+      /** Lien demandé depuis /client */
+      loginLinkTtlMinutes: 30,
+      /** Lien de l'e-mail "vos photos sont prêtes" */
+      invitationTtlDays: 7,
     },
     s3: {
       endpoint: required('S3_ENDPOINT'),

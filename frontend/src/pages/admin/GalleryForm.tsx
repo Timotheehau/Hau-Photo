@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import type { AdminGallery } from './types';
 
-export type GalleryPayload = Partial<Omit<AdminGallery, 'id' | 'hasPassword' | 'photos' | 'photoCount'>> & {
+export type GalleryPayload = { removePassword?: boolean } & Partial<Omit<AdminGallery, 'id' | 'hasPassword' | 'photos' | 'photoCount' | 'firstOpenedAt' | 'lastOpenedAt' | 'accessSentAt'>> & {
   password?: string;
 };
 
@@ -21,6 +21,7 @@ export default function GalleryForm({ initial, submitLabel, onSubmit }: Props) {
   const [visibility, setVisibility] = useState<AdminGallery['visibility']>(initial?.visibility ?? 'PUBLIC');
   const [isSensitive, setSensitive] = useState(initial?.isSensitive ?? false);
   const [password, setPassword] = useState('');
+  const [removePassword, setRemovePassword] = useState(false);
   const [clientName, setClientName] = useState(initial?.clientName ?? '');
   const [clientEmail, setClientEmail] = useState(initial?.clientEmail ?? '');
   const [expiresAt, setExpiresAt] = useState(initial?.expiresAt?.slice(0, 10) ?? '');
@@ -39,10 +40,12 @@ export default function GalleryForm({ initial, submitLabel, onSubmit }: Props) {
         expiresAt: expiresAt ? new Date(`${expiresAt}T23:59:59`).toISOString() : null,
       });
       if (password) payload.password = password;
+      else if (removePassword) payload.removePassword = true;
     }
     try {
       await onSubmit(payload);
       setPassword('');
+      setRemovePassword(false);
       setSaved(true);
     } catch (err) {
       setError((err as Error).message);
@@ -86,25 +89,35 @@ export default function GalleryForm({ initial, submitLabel, onSubmit }: Props) {
       ) : (
         <>
           <label>
-            Mot de passe client {initial?.hasPassword && <small className="muted">(laisser vide pour conserver)</small>}
-            <input
-              type="text"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              minLength={8}
-              maxLength={128}
-              required={!initial?.hasPassword}
-              autoComplete="new-password"
-            />
+            <span>
+              E-mail du client <small className="muted">(il recevra le lien d'accès)</small>
+            </span>
+            <input type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} required />
           </label>
           <label>
             Nom du client
             <input value={clientName} onChange={(e) => setClientName(e.target.value)} maxLength={120} />
           </label>
           <label>
-            E-mail du client
-            <input type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} />
+            <span>
+              Mot de passe <small className="muted">(facultatif : protection supplémentaire)</small>
+            </span>
+            <input
+              type="text"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              minLength={8}
+              maxLength={128}
+              placeholder={initial?.hasPassword ? 'Défini — laisser vide pour conserver' : 'Aucun'}
+              autoComplete="new-password"
+            />
           </label>
+          {initial?.hasPassword && !password && (
+            <label className="checkbox">
+              <input type="checkbox" checked={removePassword} onChange={(e) => setRemovePassword(e.target.checked)} />
+              <span>Supprimer le mot de passe (accès par e-mail uniquement)</span>
+            </label>
+          )}
           <label>
             Expire le (RGPD)
             <input type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} />

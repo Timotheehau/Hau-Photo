@@ -45,8 +45,13 @@ export class RetentionService {
       where: { OR: [{ expiresAt: { lt: now } }, { revokedAt: { not: null } }] },
     });
 
+    const links = await this.prisma.clientLoginToken.deleteMany({
+      where: { OR: [{ expiresAt: { lt: now } }, { usedAt: { not: null } }] },
+    });
+
     this.logger.log(
-      `Purge RGPD : ${conversations.count} conversation(s), ${expired.length} galerie(s), ${tokens.count} jeton(s)`,
+      `Purge RGPD : ${conversations.count} conversation(s), ${expired.length} galerie(s), ` +
+        `${tokens.count} jeton(s) de session, ${links.count} lien(s) client`,
     );
   }
 }

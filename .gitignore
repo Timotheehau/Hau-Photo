@@ -18,6 +18,8 @@ id_ed25519*
 # Données locales
 backups/
 *.sql
+# ... sauf les migrations Prisma, qui DOIVENT être versionnées
+!backend/prisma/migrations/**/*.sql
 *.sql.gz
 *.dump
 

@@ -117,6 +117,12 @@ export class MessagesService {
     return conversations.map(({ _count, ...c }) => ({ ...c, unread: _count.messages }));
   }
 
+  /** Messages de prospects pas encore lus par le photographe (badge de l'interface admin). */
+  async unreadCount() {
+    const unread = await this.prisma.message.count({ where: { author: MessageAuthor.PROSPECT, readAt: null } });
+    return { unread };
+  }
+
   async adminGet(id: string) {
     const conversation = await this.prisma.conversation.findUnique({
       where: { id },

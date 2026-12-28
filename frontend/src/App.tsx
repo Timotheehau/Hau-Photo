@@ -7,6 +7,8 @@ import GalleryEditor from './pages/admin/GalleryEditor';
 import Inbox from './pages/admin/Inbox';
 import Login from './pages/admin/Login';
 import Users from './pages/admin/Users';
+import ClientConnect from './pages/client/ClientConnect';
+import ClientHome from './pages/client/ClientHome';
 import ClientGallery from './pages/ClientGallery';
 import Contact from './pages/Contact';
 import Conversation from './pages/Conversation';
@@ -21,7 +23,8 @@ export default function App() {
       <Route element={<Layout />}>
         <Route index element={<Home />} />
         <Route path="galerie/:slug" element={<PublicGallery />} />
-        <Route path="client" element={<ClientGallery />} />
+        <Route path="client" element={<ClientHome />} />
+        <Route path="client/connexion" element={<ClientConnect />} />
         <Route path="client/:slug" element={<ClientGallery />} />
         <Route path="contact" element={<Contact />} />
         <Route path="messages" element={<Conversation />} />

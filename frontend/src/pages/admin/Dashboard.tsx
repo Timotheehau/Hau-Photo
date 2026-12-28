@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { api } from '../../api';
 import GalleryForm from './GalleryForm';
+import OpenedStatus from './OpenedStatus';
 import type { AdminGallery } from './types';
 
 interface ListResponse {
@@ -65,6 +66,11 @@ export default function Dashboard() {
                     {g.clientName ?? ''}
                     {g.expiresAt && ` · expire le ${new Date(g.expiresAt).toLocaleDateString('fr-FR')}`}
                   </td>
+                  {g.visibility === 'PRIVATE' && (
+                    <td>
+                      <OpenedStatus gallery={g} />
+                    </td>
+                  )}
                 </tr>
               ))}
               {!group.items.length && (
