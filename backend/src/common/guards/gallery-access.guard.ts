@@ -19,42 +19,50 @@ export class GalleryAccessGuard implements CanActivate {
     private readonly prisma: PrismaService,
   ) {}
 
+  /**
+   * Chaque moyen d'accès est TOUJOURS vérifié cryptographiquement, sans branche conditionnée par la
+   * présence d'un en-tête ou d'un cookie : l'absence d'une preuve ne peut jamais ouvrir un raccourci.
+   */
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<AppRequest>();
-    const slug = req.params.slug;
+    const slug = String(req.params.slug ?? '');
 
-    const header = req.header('x-gallery-token');
-    if (header) {
-      try {
-        const payload = await this.jwt.verifyAsync<GalleryTokenPayload>(header, {
-          secret: config().jwt.gallerySecret,
-          algorithms: ['HS256'],
-        });
-        if (payload.typ === 'gallery' && payload.slug === slug) {
-          req.galleryAccess = payload;
-          return true;
-        }
-      } catch {
-        // jeton expiré ou invalide : on tente la session client
-      }
-    }
+    const access = (await this.fromGalleryToken(req, slug)) ?? (await this.fromClientSession(req, slug));
+    if (access === null) throw new UnauthorizedException('Accès à la galerie expiré ou invalide');
 
-    const email = await readClientSession(this.jwt, req);
-    if (email && typeof slug === 'string') {
-      const gallery = await this.prisma.gallery.findFirst({
-        where: {
-          slug,
-          visibility: GalleryVisibility.PRIVATE,
-          clientEmail: { equals: email, mode: 'insensitive' },
-        },
-        select: { id: true, slug: true },
-      });
-      if (gallery) {
-        req.clientEmail = email;
-        req.galleryAccess = { gid: gallery.id, slug: gallery.slug, typ: 'gallery' };
-        return true;
-      }
-    }
-    throw new UnauthorizedException('Accès à la galerie expiré ou invalide');
+    req.galleryAccess = access.payload;
+    req.clientEmail = access.clientEmail;
+    return true;
   }
+
+  /** Jeton obtenu avec le mot de passe de galerie (en-tête X-Gallery-Token), lié à CETTE galerie. */
+  private async fromGalleryToken(req: AppRequest, slug: string): Promise<GrantedAccess | null> {
+    try {
+      const payload = await this.jwt.verifyAsync<GalleryTokenPayload>(req.header('x-gallery-token') ?? '', {
+        secret: config().jwt.gallerySecret,
+        algorithms: ['HS256'],
+      });
+      return payload.typ === 'gallery' && payload.slug === slug ? { payload } : null;
+    } catch {
+      return null; // absent, expiré, falsifié ou signé pour une autre galerie
+    }
+  }
+
+  /** Session client (cookie signé) : la galerie doit appartenir à l'e-mail de la session, vérifié en base. */
+  private async fromClientSession(req: AppRequest, slug: string): Promise<GrantedAccess | null> {
+    const email = await readClientSession(this.jwt, req);
+    if (email === null) return null;
+    const gallery = await this.prisma.gallery.findFirst({
+      where: { slug, visibility: GalleryVisibility.PRIVATE, clientEmail: { equals: email, mode: 'insensitive' } },
+      select: { id: true, slug: true },
+    });
+    return gallery === null
+      ? null
+      : { payload: { gid: gallery.id, slug: gallery.slug, typ: 'gallery' }, clientEmail: email };
+  }
+}
+
+interface GrantedAccess {
+  payload: GalleryTokenPayload;
+  clientEmail?: string;
 }

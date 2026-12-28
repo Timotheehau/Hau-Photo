@@ -32,10 +32,10 @@ export function clearClientSession(res: Response) {
 
 /** E-mail du client connecté, ou null si pas de session valide. */
 export async function readClientSession(jwt: JwtService, req: Request): Promise<string | null> {
-  const token: unknown = req.cookies?.[CLIENT_COOKIE];
-  if (typeof token !== 'string' || !token) return null;
+  const cookie: unknown = req.cookies?.[CLIENT_COOKIE];
   try {
-    const payload = await jwt.verifyAsync<ClientSessionPayload>(token, {
+    // Toujours vérifié : un cookie absent ou mal formé échoue à la vérification de signature.
+    const payload = await jwt.verifyAsync<ClientSessionPayload>(typeof cookie === 'string' ? cookie : '', {
       secret: config().jwt.gallerySecret,
       algorithms: ['HS256'],
     });
