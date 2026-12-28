@@ -79,7 +79,20 @@ export default function GalleryEditor() {
           {publicLink} ↗
         </a>
       </div>
-      {gallery.visibility === 'PRIVATE' && <OpenedStatus gallery={gallery} detailed />}
+      {gallery.visibility === 'PRIVATE' && (
+        <div className="card access-card">
+          <h3>Accès client</h3>
+          <p>
+            Lien à envoyer : <code>{publicLink}</code>{' '}
+            <button onClick={() => navigator.clipboard.writeText(publicLink)}>Copier</button>
+          </p>
+          <p>
+            Identifiant : <code>{gallery.slug}</code> · Mot de passe : celui défini ci-dessous (non affichable, il est
+            chiffré). Transmettez-le par un autre canal que le lien (SMS, oral…).
+          </p>
+          <OpenedStatus gallery={gallery} detailed />
+        </div>
+      )}
 
       <div className="card">
         <GalleryForm

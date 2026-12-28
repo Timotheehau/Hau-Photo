@@ -1,11 +1,21 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { ApiError, api, type GalleryDetail, type PhotoDto } from '../api';
 import PhotoGrid from '../components/PhotoGrid';
 
 const tokenKey = (slug: string) => `hp_gallery_${slug}`;
 /** Dernière galerie ouverte dans cet onglet : permet de revenir dessus sans ressaisir le mot de passe. */
 const LAST_KEY = 'hp_gallery_last';
+
+/** "Mariage Dupont" → "mariage-dupont" : le client peut taper l'identifiant comme il le lit. */
+const toSlug = (value: string) =>
+  value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 
 export default function ClientGallery() {
   const { slug: routeSlug } = useParams();
@@ -17,15 +27,13 @@ export default function ClientGallery() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // Galerie déjà ouverte dans cet onglet : proposée sur /client sans empêcher d'en ouvrir une autre.
+  const [openGallery, setOpenGallery] = useState<string | null>(null);
+
   // Le jeton suit l'URL : retour arrière, lien "Espace client" ou changement de galerie.
   useEffect(() => {
-    if (!routeSlug) {
-      const last = sessionStorage.getItem(LAST_KEY);
-      if (last && sessionStorage.getItem(tokenKey(last))) {
-        navigate(`/client/${last}`, { replace: true });
-        return;
-      }
-    }
+    const last = sessionStorage.getItem(LAST_KEY);
+    setOpenGallery(!routeSlug && last && sessionStorage.getItem(tokenKey(last)) ? last : null);
     setSlug(routeSlug ?? '');
     setGallery(null);
     setToken(routeSlug ? sessionStorage.getItem(tokenKey(routeSlug)) : null);
@@ -55,7 +63,7 @@ export default function ClientGallery() {
     e.preventDefault();
     setError('');
     setBusy(true);
-    const target = slug.trim().toLowerCase();
+    const target = toSlug(slug);
     try {
       const res = await api<{ token: string }>(`/client-galleries/${encodeURIComponent(target)}/unlock`, {
         method: 'POST',
@@ -116,6 +124,16 @@ export default function ClientGallery() {
   return (
     <section className="page narrow">
       <h1>Espace client</h1>
+      {openGallery && (
+        <div className="card row space-between">
+          <span>
+            Vous avez déjà accès à la galerie <strong>{openGallery}</strong>.
+          </span>
+          <Link to={`/client/${openGallery}`} className="button primary">
+            Voir mes photos
+          </Link>
+        </div>
+      )}
       <p className="muted">Saisissez l'identifiant et le mot de passe de galerie que je vous ai transmis.</p>
       <form onSubmit={unlock} className="form">
         <label>
