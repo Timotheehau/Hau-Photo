@@ -58,6 +58,12 @@ export class AdminConversationsController {
     return this.messages.adminList();
   }
 
+  // Déclarée avant ':id' pour ne pas être capturée par la route paramétrée.
+  @Get('unread-count')
+  unreadCount() {
+    return this.messages.unreadCount();
+  }
+
   @Get(':id')
   get(@Param('id', ParseUUIDPipe) id: string) {
     return this.messages.adminGet(id);

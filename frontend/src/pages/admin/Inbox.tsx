@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, type MessageDto } from '../../api';
 import Thread from '../../components/Thread';
+import { UNREAD_REFRESH_EVENT } from './AdminLayout';
 
 interface ConversationSummary {
   id: string;
@@ -22,7 +23,10 @@ export default function Inbox() {
   const [current, setCurrent] = useState<ConversationDetail | null>(null);
   const [reply, setReply] = useState('');
 
-  const loadList = useCallback(() => api<ConversationSummary[]>('/admin/conversations', { auth: true }).then(setList), []);
+  const loadList = useCallback(async () => {
+    setList(await api<ConversationSummary[]>('/admin/conversations', { auth: true }));
+    window.dispatchEvent(new Event(UNREAD_REFRESH_EVENT));
+  }, []);
   const open = useCallback(
     async (id: string) => {
       setCurrent(await api<ConversationDetail>(`/admin/conversations/${id}`, { auth: true }));
