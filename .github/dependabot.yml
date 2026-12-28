@@ -19,6 +19,13 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "archiver"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "nodemailer"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      # Les types Node doivent suivre la version de Node utilisée en production (22)
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /frontend
@@ -27,14 +34,25 @@ updates:
     groups:
       react: { patterns: ["react", "react-dom", "@types/react*"] }
       vite: { patterns: ["vite", "@vitejs/*"] }
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
+  # Montées majeures de Node et de Postgres : à planifier à la main
+  # (Postgres change de format de données entre versions majeures : migration pg_upgrade obligatoire).
   - package-ecosystem: docker
     directories: ["/backend", "/frontend"]
     schedule: { interval: weekly, day: monday }
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: weekly, day: monday }
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
