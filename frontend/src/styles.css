@@ -73,6 +73,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .access-card h3 { margin-top: 0; }
 .access-card p { margin: 0.4rem 0; }
 .access-card code { background: var(--bg); padding: 0.1rem 0.4rem; border-radius: 4px; word-break: break-all; }
+.alt-login { margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+.alt-login summary { cursor: pointer; color: var(--muted); margin-bottom: 1rem; }
+.gallery-cards.flush { padding: 1rem 0; }
+.card-note { padding: 0 1rem 0.8rem; margin: 0; font-size: 0.85rem; }
 .toolbar { margin: 1rem 0; }
 
 .hero { text-align: center; padding: 4rem 1rem 2rem; max-width: 760px; margin: 0 auto; }

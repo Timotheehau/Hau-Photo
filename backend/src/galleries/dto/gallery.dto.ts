@@ -36,12 +36,16 @@ export class CreateGalleryDto {
   @IsBoolean()
   isSensitive?: boolean;
 
-  /** Obligatoire pour une galerie privée (contrôlé dans le service). */
+  /** Facultatif : protection supplémentaire d'une galerie client (accès principal : lien e-mail). */
   @IsOptional()
   @IsString()
   @MinLength(8)
   @MaxLength(128)
   password?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  removePassword?: boolean;
 
   @IsOptional()
   @IsString()

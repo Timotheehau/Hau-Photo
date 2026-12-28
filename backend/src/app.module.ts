@@ -4,6 +4,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from './auth/auth.module';
+import { ClientAccessModule } from './client-access/client-access.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { OriginCheckMiddleware } from './common/middleware/origin-check.middleware';
@@ -35,6 +36,7 @@ import { UsersModule } from './users/users.module';
     PhotosModule,
     MessagesModule,
     GdprModule,
+    ClientAccessModule,
   ],
   controllers: [HealthController, SiteInfoController],
   providers: [

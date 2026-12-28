@@ -69,12 +69,28 @@ model Gallery {
   /// Première et dernière ouverture par le client (notification au photographe à la première)
   firstOpenedAt DateTime?
   lastOpenedAt  DateTime?
+  /// Dernier envoi de l'e-mail "vos photos sont prêtes" au client
+  accessSentAt  DateTime?
   sortOrder     Int               @default(0)
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
   photos        Photo[]
 
   @@index([visibility, sortOrder])
+  @@index([clientEmail])
+}
+
+/// Lien de connexion à usage unique envoyé par e-mail au client (invitation ou "lien magique").
+/// Seul le hash SHA-256 est stocké ; le lien donne accès à toutes les galeries liées à cet e-mail.
+model ClientLoginToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email])
 }
 
 model Photo {

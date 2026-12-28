@@ -13,6 +13,7 @@ export interface AdminGallery {
   expiresAt: string | null;
   firstOpenedAt: string | null;
   lastOpenedAt: string | null;
+  accessSentAt: string | null;
   sortOrder: number;
   photoCount?: number;
   photos?: PhotoDto[];

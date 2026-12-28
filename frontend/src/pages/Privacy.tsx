@@ -61,8 +61,9 @@ export default function Privacy() {
 
       <h2>Cookies</h2>
       <p>
-        Ce site n'utilise ni traceur publicitaire ni outil de mesure d'audience. Seul un cookie strictement nécessaire
-        est déposé pour la connexion à l'espace d'administration : aucun consentement n'est donc requis.
+        Ce site n'utilise ni traceur publicitaire ni outil de mesure d'audience. Seuls des cookies strictement
+        nécessaires sont déposés : connexion à l'espace d'administration, et connexion d'un client à ses galeries après
+        clic sur son lien e-mail (7 jours). Aucun consentement n'est donc requis.
       </p>
 
       <h2>Vos droits</h2>
