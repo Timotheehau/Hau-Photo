@@ -69,14 +69,21 @@ export default function Inbox() {
         <ul>
           {list.map((c) => (
             <li key={c.id} className={current?.id === c.id ? 'active' : ''}>
-              <button onClick={() => open(c.id)}>
-                <strong>{c.subject}</strong>
-                {c.unread > 0 && <span className="badge">{c.unread}</span>}
-                <br />
-                <span className="muted">
-                  {c.name} · {new Date(c.lastActivityAt).toLocaleDateString('fr-FR')}
-                  {c.status === 'CLOSED' && ' · close'}
+              <button onClick={() => open(c.id)} className="conv-item">
+                <span className="avatar" aria-hidden="true">
+                  {c.name.trim().charAt(0).toUpperCase() || '?'}
                 </span>
+                <span className="conv-text">
+                  <span className="conv-top">
+                    <strong>{c.name}</strong>
+                    <time className="muted">{new Date(c.lastActivityAt).toLocaleDateString('fr-FR')}</time>
+                  </span>
+                  <span className="conv-subject">
+                    {c.subject}
+                    {c.status === 'CLOSED' && <span className="muted"> · close</span>}
+                  </span>
+                </span>
+                {c.unread > 0 && <span className="badge badge-alert">{c.unread}</span>}
               </button>
             </li>
           ))}
@@ -100,7 +107,7 @@ export default function Inbox() {
                 </button>
               </div>
             </div>
-            <Thread messages={current.messages} me="STAFF" />
+            <Thread messages={current.messages} me="STAFF" names={{ PROSPECT: current.name, STAFF: 'Vous' }} />
             <form onSubmit={send} className="form">
               <textarea value={reply} onChange={(e) => setReply(e.target.value)} required rows={4} maxLength={5000} placeholder="Votre réponse…" />
               <button className="primary">Répondre</button>

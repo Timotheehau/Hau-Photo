@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { api, type MessageDto } from '../api';
 import Thread from '../components/Thread';
+import { useSiteInfo } from '../siteInfo';
 
 interface ConversationDto {
   name: string;
@@ -13,6 +14,7 @@ interface ConversationDto {
 /** Le jeton est lu dans le fragment d'URL (#…), qui n'est jamais transmis au serveur web. */
 export default function Conversation() {
   const { hash } = useLocation();
+  const { legal } = useSiteInfo();
   const token = hash.slice(1);
   const [conv, setConv] = useState<ConversationDto | null>(null);
   const [reply, setReply] = useState('');
@@ -63,7 +65,11 @@ export default function Conversation() {
   return (
     <section className="page narrow">
       <h1>{conv.subject}</h1>
-      <Thread messages={conv.messages} me="PROSPECT" />
+      <Thread
+        messages={conv.messages}
+        me="PROSPECT"
+        names={{ PROSPECT: conv.name, STAFF: legal.name ?? 'Hau Photo' }}
+      />
       {conv.status === 'OPEN' ? (
         <form onSubmit={send} className="form">
           <textarea value={reply} onChange={(e) => setReply(e.target.value)} required maxLength={5000} rows={4} placeholder="Votre réponse…" />

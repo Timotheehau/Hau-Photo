@@ -95,11 +95,22 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .age-gate-card { max-width: 480px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 2rem; }
 
 .secret-link { display: flex; gap: 0.5rem; align-items: center; background: var(--surface); padding: 0.75rem; border-radius: var(--radius); word-break: break-all; margin: 1rem 0; }
-.thread { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; margin: 1.5rem 0; }
-.thread li { max-width: 85%; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--surface); }
-.thread li.mine { align-self: flex-end; background: #2a251d; }
-.thread p { margin: 0 0 0.3rem; white-space: pre-wrap; }
-.thread time { font-size: 0.75rem; color: var(--muted); }
+.thread { list-style: none; padding: 0; margin: 1.5rem 0; display: flex; flex-direction: column; }
+.thread-day { text-align: center; font-size: 0.75rem; color: var(--muted); margin: 1.25rem 0 0.75rem; text-transform: capitalize; }
+.thread-row { display: flex; align-items: flex-end; gap: 0.5rem; margin-bottom: 0.2rem; }
+.thread-row.group-end { margin-bottom: 0.9rem; }
+.thread-row.mine { justify-content: flex-end; }
+.bubble-col { display: flex; flex-direction: column; max-width: min(75%, 520px); }
+.thread-row.mine .bubble-col { align-items: flex-end; }
+.thread-author { font-size: 0.75rem; color: var(--muted); margin: 0 0.75rem 0.2rem; }
+.bubble { padding: 0.55rem 0.85rem; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); }
+.thread-row.mine .bubble { background: var(--accent); color: #111; border-color: var(--accent); }
+.thread-row.theirs.group-end .bubble { border-bottom-left-radius: 4px; }
+.thread-row.mine.group-end .bubble { border-bottom-right-radius: 4px; }
+.bubble p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble time { display: block; font-size: 0.7rem; opacity: 0.65; text-align: right; margin-top: 0.15rem; }
+.avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-size: 0.75rem; font-weight: 600; background: #3a3328; color: var(--accent); }
+.avatar-hidden { visibility: hidden; }
 .gdpr-box, .danger-zone { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 
 .table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; }
@@ -114,6 +125,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .inbox ul { list-style: none; padding: 0; margin: 0; }
 .inbox li button { width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; padding: 0.75rem 0.5rem; }
 .inbox li.active button { background: var(--surface); }
+.conv-item { display: flex; align-items: center; gap: 0.75rem; }
+.conv-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.conv-top { display: flex; justify-content: space-between; gap: 0.5rem; }
+.conv-top time { font-size: 0.75rem; }
+.conv-subject { font-size: 0.85rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 @media (max-width: 760px) {
   .grid-form { grid-template-columns: 1fr; }
