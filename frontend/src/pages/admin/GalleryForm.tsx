@@ -89,7 +89,9 @@ export default function GalleryForm({ initial, submitLabel, onSubmit }: Props) {
       ) : (
         <>
           <label>
-            E-mail du client <small className="muted">(il recevra le lien d'accès)</small>
+            <span>
+              E-mail du client <small className="muted">(il recevra le lien d'accès)</small>
+            </span>
             <input type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} required />
           </label>
           <label>
@@ -97,7 +99,9 @@ export default function GalleryForm({ initial, submitLabel, onSubmit }: Props) {
             <input value={clientName} onChange={(e) => setClientName(e.target.value)} maxLength={120} />
           </label>
           <label>
-            Mot de passe <small className="muted">(facultatif : protection supplémentaire)</small>
+            <span>
+              Mot de passe <small className="muted">(facultatif : protection supplémentaire)</small>
+            </span>
             <input
               type="text"
               value={password}
