@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import type { AdminGallery } from './types';
 
-export type GalleryPayload = Partial<Omit<AdminGallery, 'id' | 'hasPassword' | 'photos' | 'photoCount'>> & {
+export type GalleryPayload = Partial<Omit<AdminGallery, 'id' | 'hasPassword' | 'photos' | 'photoCount' | 'firstOpenedAt' | 'lastOpenedAt'>> & {
   password?: string;
 };
 

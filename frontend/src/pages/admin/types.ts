@@ -11,6 +11,8 @@ export interface AdminGallery {
   clientName: string | null;
   clientEmail: string | null;
   expiresAt: string | null;
+  firstOpenedAt: string | null;
+  lastOpenedAt: string | null;
   sortOrder: number;
   photoCount?: number;
   photos?: PhotoDto[];

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router';
 import { api, type PhotoDto } from '../../api';
 import { useAuth } from '../../auth';
 import GalleryForm from './GalleryForm';
+import OpenedStatus from './OpenedStatus';
 import type { AdminGallery } from './types';
 
 export default function GalleryEditor() {
@@ -78,6 +79,7 @@ export default function GalleryEditor() {
           {publicLink} ↗
         </a>
       </div>
+      {gallery.visibility === 'PRIVATE' && <OpenedStatus gallery={gallery} detailed />}
 
       <div className="card">
         <GalleryForm

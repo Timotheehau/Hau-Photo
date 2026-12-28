@@ -35,8 +35,8 @@ export default function Privacy() {
           demande. Base légale : votre consentement (art. 6-1-a RGPD).
         </li>
         <li>
-          <strong>Galeries clients</strong> : photos de la séance, nom et e-mail du client. Finalité : exécution de la
-          prestation (art. 6-1-b RGPD).
+          <strong>Galeries clients</strong> : photos de la séance, nom et e-mail du client, dates de première et de
+          dernière consultation de la galerie. Finalité : exécution de la prestation (art. 6-1-b RGPD).
         </li>
         <li>
           <strong>Sécurité</strong> : l'adresse IP est utilisée de façon transitoire, en mémoire, pour limiter les

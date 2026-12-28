@@ -14,6 +14,7 @@ import { once } from 'node:events';
 import { config } from '../config';
 import { hashPassword, verifyPassword } from '../common/password';
 import type { GalleryTokenPayload } from '../common/types';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { StorageService } from '../storage/storage.service';
 import { CreateGalleryDto, UpdateGalleryDto } from './dto/gallery.dto';
@@ -28,6 +29,7 @@ export class GalleriesService {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly jwt: JwtService,
+    private readonly mail: MailService,
   ) {}
 
   // ---------------------------------------------------------------- Public (portfolio)
@@ -84,6 +86,7 @@ export class GalleriesService {
     if (gallery.expiresAt && gallery.expiresAt < new Date()) {
       throw new ForbiddenException('Cette galerie a expiré. Contactez le photographe.');
     }
+    await this.recordOpening(gallery.id);
     const { gallerySecret, galleryTtlSeconds } = config().jwt;
     const payload: GalleryTokenPayload = { gid: gallery.id, slug: gallery.slug, typ: 'gallery' };
     const token = await this.jwt.signAsync(payload, {
@@ -92,6 +95,35 @@ export class GalleriesService {
       algorithm: 'HS256',
     });
     return { token, expiresIn: galleryTtlSeconds };
+  }
+
+  /**
+   * Trace l'ouverture et prévient le photographe la PREMIÈRE fois seulement.
+   * La mise à jour conditionnelle (firstOpenedAt null) garantit un seul e-mail,
+   * même si le client ouvre la galerie sur deux appareils en même temps.
+   */
+  private async recordOpening(galleryId: string) {
+    const now = new Date();
+    const first = await this.prisma.gallery.updateMany({
+      where: { id: galleryId, firstOpenedAt: null },
+      data: { firstOpenedAt: now, lastOpenedAt: now },
+    });
+    if (first.count === 0) {
+      await this.prisma.gallery.update({ where: { id: galleryId }, data: { lastOpenedAt: now } });
+      return;
+    }
+    const gallery = await this.prisma.gallery.findUnique({
+      where: { id: galleryId },
+      include: { _count: { select: { photos: true } } },
+    });
+    if (!gallery) return;
+    const who = gallery.clientName || 'Votre client';
+    await this.mail.notifyAdmin(
+      `${who} a ouvert sa galerie « ${gallery.title} »`,
+      `${who} vient d'ouvrir pour la première fois sa galerie « ${gallery.title} » ` +
+        `(${gallery._count.photos} photos), le ${now.toLocaleString('fr-FR', { timeZone: 'Europe/Paris' })}.\n\n` +
+        `${config().publicUrl}/admin/galleries/${gallery.id}`,
+    );
   }
 
   async getForClient(access: GalleryTokenPayload) {

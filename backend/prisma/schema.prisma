@@ -16,7 +16,7 @@ enum Role {
 }
 
 enum GalleryVisibility {
-  PUBLIC  // galerie de présentation (portfolio)
+  PUBLIC // galerie de présentation (portfolio)
   PRIVATE // galerie client protégée par mot de passe
 }
 
@@ -41,35 +41,38 @@ model User {
 }
 
 model RefreshToken {
-  id         String    @id @default(uuid()) @db.Uuid
-  userId     String    @db.Uuid
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tokenHash  String    @unique
-  expiresAt  DateTime
-  revokedAt  DateTime?
-  createdAt  DateTime  @default(now())
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([userId])
 }
 
 model Gallery {
-  id           String            @id @default(uuid()) @db.Uuid
-  slug         String            @unique
-  title        String
-  description  String?
-  visibility   GalleryVisibility
+  id            String            @id @default(uuid()) @db.Uuid
+  slug          String            @unique
+  title         String
+  description   String?
+  visibility    GalleryVisibility
   /// Galerie "nu" : avertissement + confirmation de majorité obligatoires
-  isSensitive  Boolean           @default(false)
+  isSensitive   Boolean           @default(false)
   /// Hash argon2 du mot de passe (galeries privées uniquement)
-  passwordHash String?
-  clientName   String?
-  clientEmail  String?
+  passwordHash  String?
+  clientName    String?
+  clientEmail   String?
   /// Au-delà de cette date la galerie n'est plus accessible, puis elle est purgée (RGPD)
-  expiresAt    DateTime?
-  sortOrder    Int               @default(0)
-  createdAt    DateTime          @default(now())
-  updatedAt    DateTime          @updatedAt
-  photos       Photo[]
+  expiresAt     DateTime?
+  /// Première et dernière ouverture par le client (notification au photographe à la première)
+  firstOpenedAt DateTime?
+  lastOpenedAt  DateTime?
+  sortOrder     Int               @default(0)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  photos        Photo[]
 
   @@index([visibility, sortOrder])
 }
