@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { api, type MessageDto } from '../../api';
+import { submitOnEnter } from '../../chatKeys';
 import Thread from '../../components/Thread';
 import { UNREAD_REFRESH_EVENT } from './AdminLayout';
 
@@ -109,7 +110,8 @@ export default function Inbox() {
             </div>
             <Thread messages={current.messages} me="STAFF" names={{ PROSPECT: current.name, STAFF: 'Vous' }} />
             <form onSubmit={send} className="form">
-              <textarea value={reply} onChange={(e) => setReply(e.target.value)} required rows={4} maxLength={5000} placeholder="Votre réponse…" />
+              <textarea value={reply} onChange={(e) => setReply(e.target.value)} required rows={4} maxLength={5000} placeholder="Votre réponse… (Entrée pour envoyer, Maj + Entrée pour aller à la ligne)"
+            onKeyDown={submitOnEnter} />
               <button className="primary">Répondre</button>
             </form>
           </>

@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { api, type MessageDto } from '../api';
+import { submitOnEnter } from '../chatKeys';
 import Thread from '../components/Thread';
 import { useSiteInfo } from '../siteInfo';
 
@@ -72,7 +73,8 @@ export default function Conversation() {
       />
       {conv.status === 'OPEN' ? (
         <form onSubmit={send} className="form">
-          <textarea value={reply} onChange={(e) => setReply(e.target.value)} required maxLength={5000} rows={4} placeholder="Votre réponse…" />
+          <textarea value={reply} onChange={(e) => setReply(e.target.value)} required maxLength={5000} rows={4} placeholder="Votre réponse… (Entrée pour envoyer, Maj + Entrée pour aller à la ligne)"
+            onKeyDown={submitOnEnter} />
           {error && <p className="error">{error}</p>}
           <button className="primary">Envoyer</button>
         </form>
