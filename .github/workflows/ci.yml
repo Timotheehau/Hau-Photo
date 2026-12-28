@@ -17,6 +17,15 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: backend } }
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: ci, POSTGRES_PASSWORD: ci, POSTGRES_DB: ci }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
     steps:
       # Actions épinglées par SHA de commit (protection contre un tag compromis) ; Dependabot les met à jour.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -26,8 +35,11 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm rebuild argon2 sharp
       - run: npx prisma validate
-        env: { DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci" }
       - run: npx prisma generate
+      - name: Les migrations s'appliquent sur une base vide
+        run: npx prisma migrate deploy
+      - name: Les migrations correspondent exactement au schéma (aucune migration oubliée)
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
       - run: npm run typecheck
       - run: npm run build
       - name: Audit des dépendances de production
